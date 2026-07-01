@@ -6,18 +6,19 @@
     <title>2026 World Cup Bracket</title>
     <style>
       :root {
-        color-scheme: light;
-        --bg: #eef1f5;
-        --ink: #18202b;
-        --muted: #647084;
-        --line: #b9c2cf;
-        --card: #ffffff;
-        --card-today: #e8f7ef;
-        --card-past: #f3f5f8;
-        --card-border: #d9dee7;
-        --today: #0f8b6f;
-        --not-today: #aab3c1;
-        --shadow: 0 8px 22px rgba(24, 32, 43, 0.08);
+        color-scheme: dark;
+        --bg: #101214;
+        --ink: #f1f5f8;
+        --muted: #a4adb8;
+        --line: #4b535f;
+        --card: #191c20;
+        --card-today: #14382b;
+        --card-past: #24282e;
+        --card-border: #343b46;
+        --today: #34d399;
+        --not-today: #697280;
+        --winner: #65e4bd;
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
         --card-h: 58px;
       }
 
@@ -75,15 +76,15 @@
       }
 
       .meta span {
-        background: rgba(255, 255, 255, 0.68);
-        border: 1px solid rgba(100, 112, 132, 0.2);
+        background: rgba(25, 28, 32, 0.78);
+        border: 1px solid rgba(164, 173, 184, 0.18);
         border-radius: 999px;
         padding: 4px 7px;
       }
 
       .bracket-shell {
-        background: rgba(255, 255, 255, 0.56);
-        border: 1px solid rgba(185, 194, 207, 0.72);
+        background: rgba(18, 20, 23, 0.78);
+        border: 1px solid rgba(164, 173, 184, 0.18);
         border-radius: 8px;
         box-shadow: var(--shadow);
         margin: 0 auto;
@@ -143,7 +144,7 @@
         border: 1px solid var(--card-border);
         border-left: 3px solid var(--not-today);
         border-radius: 6px;
-        box-shadow: 0 2px 8px rgba(24, 32, 43, 0.07);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
         display: flex;
         flex-direction: column;
         height: var(--card-h);
@@ -207,8 +208,8 @@
       }
 
       .flag {
-        background: #f6f8fb;
-        border: 1px solid rgba(100, 112, 132, 0.24);
+        background: #101214;
+        border: 1px solid rgba(164, 173, 184, 0.24);
         border-radius: 2px;
         display: inline-block;
         height: 11px;
@@ -238,7 +239,7 @@
 
       .team.winner .team-name,
       .team.winner .score {
-        color: #0b6f59;
+        color: var(--winner);
         font-weight: 800;
       }
 
@@ -258,10 +259,10 @@
       }
 
       .load-error {
-        background: #fff;
-        border: 1px solid #e1a3a3;
+        background: #2a1718;
+        border: 1px solid #8f3e45;
         border-radius: 8px;
-        color: #8f1d1d;
+        color: #ffb4ba;
         font-size: 13px;
         margin: 12px auto 0;
         max-width: 1220px;
