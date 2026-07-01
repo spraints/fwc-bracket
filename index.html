@@ -954,10 +954,17 @@
         }
 
         function venueLabel(value) {
-          return String(value || "")
+          const venue = String(value || "")
             .replace(/\s*\([^)]*\)/g, "")
             .replace(/\s{2,}/g, " ")
             .trim();
+
+          return (
+            {
+              "New York/New Jersey": "New Jersey",
+              "San Francisco Bay Area": "Santa Clara",
+            }[venue] || venue
+          );
         }
 
         function matchDateStatus(match) {
