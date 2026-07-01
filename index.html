@@ -12,10 +12,11 @@
         --muted: #647084;
         --line: #b9c2cf;
         --card: #ffffff;
+        --card-today: #e8f7ef;
+        --card-past: #f3f5f8;
         --card-border: #d9dee7;
-        --played: #0f8b6f;
-        --pending: #9a4d18;
-        --accent: #c9253f;
+        --today: #0f8b6f;
+        --not-today: #aab3c1;
         --shadow: 0 8px 22px rgba(24, 32, 43, 0.08);
         --card-h: 58px;
       }
@@ -140,7 +141,7 @@
         align-self: center;
         background: var(--card);
         border: 1px solid var(--card-border);
-        border-left: 3px solid var(--pending);
+        border-left: 3px solid var(--not-today);
         border-radius: 6px;
         box-shadow: 0 2px 8px rgba(24, 32, 43, 0.07);
         display: flex;
@@ -153,12 +154,17 @@
         z-index: 1;
       }
 
-      .match-card.played {
-        border-left-color: var(--played);
+      .match-card.today {
+        background: var(--card-today);
+        border-left-color: var(--today);
       }
 
-      .match-card.final {
-        border-left-color: var(--accent);
+      .match-card.past {
+        background: var(--card-past);
+      }
+
+      .match-card.future {
+        background: var(--card);
       }
 
       .match-head,
@@ -541,7 +547,6 @@
             rowEnd: Math.max(3, Math.floor(maxRows / 2) + 2),
             side: "center",
           });
-          finalCard.classList.add("final");
           bracket.appendChild(finalCard);
 
           if (thirdPlace) {
@@ -681,7 +686,7 @@
 
         function createCard(match, position) {
           const card = document.createElement("article");
-          card.className = `match-card ${hasScore(match) ? "played" : "pending"}`;
+          card.className = `match-card ${matchDateStatus(match)}`;
           card.id = `match-${match.num}`;
           card.dataset.matchNum = match.num;
           card.dataset.side = position.side;
@@ -897,6 +902,25 @@
           }
 
           return hasScore(match) ? "FT" : match.time || "";
+        }
+
+        function matchDateStatus(match) {
+          const today = todayDateKey();
+
+          if (match.date === today) {
+            return "today";
+          }
+
+          return match.date < today ? "past" : "future";
+        }
+
+        function todayDateKey() {
+          const now = new Date();
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, "0");
+          const day = String(now.getDate()).padStart(2, "0");
+
+          return `${year}-${month}-${day}`;
         }
 
         function shortDate(value) {
