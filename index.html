@@ -722,7 +722,7 @@
 
           row.append(
             flagElement(team),
-            span("team-name", team.name),
+            span("team-name", team.displayName || team.name),
             span("score", scoreFor(match, scoreIndex))
           );
 
@@ -747,6 +747,7 @@
 
           return {
             name: `${ref.kind === "W" ? "Winner" : "Loser"} ${ref.num}`,
+            displayName: `${ref.kind}${ref.num}`,
             placeholder: true,
             source: value,
           };
@@ -775,6 +776,7 @@
 
           return {
             name,
+            displayName: meta?.fifa_code || name,
             flagCode: meta?.flagCode || null,
             placeholder: false,
             ...overrides,
