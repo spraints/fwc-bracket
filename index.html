@@ -185,6 +185,7 @@
       }
 
       .match-date,
+      .match-time,
       .match-note {
         color: var(--muted);
         font-size: 9px;
@@ -699,7 +700,8 @@
           head.className = "match-head";
           head.append(
             span("match-num", match.num ? `#${match.num}` : roundLabel(match.round)),
-            span("match-date", shortDate(match.date))
+            span("match-date", shortDate(match.date)),
+            span("match-time", localTimeLabel(match))
           );
 
           const teams = document.createElement("div");
@@ -709,7 +711,7 @@
           const foot = document.createElement("div");
           foot.className = "match-foot";
           foot.append(
-            span("match-note venue", match.ground || ""),
+            span("match-note venue", venueLabel(match.ground)),
             span("match-note", scoreNote(match))
           );
 
@@ -893,7 +895,6 @@
 
         function scoreNote(match) {
           const score = match.score || {};
-          const time = localTimeLabel(match);
           const notes = [];
 
           if (score.p) {
@@ -902,10 +903,6 @@
             notes.push("a.e.t.");
           } else if (hasScore(match)) {
             notes.push("FT");
-          }
-
-          if (time) {
-            notes.push(time);
           }
 
           return notes.join(" · ");
@@ -921,7 +918,10 @@
           return new Intl.DateTimeFormat(undefined, {
             hour: "numeric",
             minute: "2-digit",
-          }).format(kickoff);
+          })
+            .format(kickoff)
+            .replace(/\s+/g, "")
+            .toLowerCase();
         }
 
         function kickoffDate(match) {
@@ -951,6 +951,13 @@
           return new Date(
             `${match.date}T${hour}:${minute}:00${sign}${offsetHour}:${offsetMinute}`
           );
+        }
+
+        function venueLabel(value) {
+          return String(value || "")
+            .replace(/\s*\([^)]*\)/g, "")
+            .replace(/\s{2,}/g, " ")
+            .trim();
         }
 
         function matchDateStatus(match) {
