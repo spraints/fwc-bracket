@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>2026 World Cup Bracket</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #eef1f5;
+        --ink: #18202b;
+        --muted: #647084;
+        --line: #b9c2cf;
+        --card: #ffffff;
+        --card-border: #d9dee7;
+        --played: #0f8b6f;
+        --pending: #9a4d18;
+        --accent: #c9253f;
+        --shadow: 0 8px 22px rgba(24, 32, 43, 0.08);
+        --card-h: 58px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .app {
+        min-height: 100svh;
+        padding: 10px 12px 12px;
+      }
+
+      .topbar {
+        align-items: end;
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        margin: 0 auto 8px;
+        max-width: 1220px;
+      }
+
+      h1 {
+        font-size: 24px;
+        line-height: 1.05;
+        margin: 0;
+      }
+
+      .subhead {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 4px 0 0;
+      }
+
+      .meta {
+        align-items: center;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        font-size: 11px;
+        gap: 6px;
+        justify-content: flex-end;
+        text-align: right;
+      }
+
+      .meta span {
+        background: rgba(255, 255, 255, 0.68);
+        border: 1px solid rgba(100, 112, 132, 0.2);
+        border-radius: 999px;
+        padding: 4px 7px;
+      }
+
+      .bracket-shell {
+        background: rgba(255, 255, 255, 0.56);
+        border: 1px solid rgba(185, 194, 207, 0.72);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        margin: 0 auto;
+        max-width: 1220px;
+        padding: 8px;
+      }
+
+      .round-labels {
+        color: var(--muted);
+        display: grid;
+        font-size: 10px;
+        font-weight: 700;
+        gap: 8px;
+        grid-template-columns:
+          repeat(4, minmax(76px, 1fr))
+          minmax(94px, 0.95fr)
+          repeat(4, minmax(76px, 1fr));
+        letter-spacing: 0;
+        margin-bottom: 5px;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .bracket {
+        display: grid;
+        gap: 6px 8px;
+        grid-template-columns:
+          repeat(4, minmax(76px, 1fr))
+          minmax(94px, 0.95fr)
+          repeat(4, minmax(76px, 1fr));
+        grid-template-rows: repeat(8, minmax(58px, 1fr));
+        min-height: min(648px, calc(100svh - 96px));
+        position: relative;
+      }
+
+      .connectors {
+        height: 100%;
+        inset: 0;
+        overflow: visible;
+        pointer-events: none;
+        position: absolute;
+        width: 100%;
+        z-index: 0;
+      }
+
+      .connector {
+        fill: none;
+        stroke: var(--line);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+      }
+
+      .match-card {
+        align-self: center;
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-left: 3px solid var(--pending);
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(24, 32, 43, 0.07);
+        display: flex;
+        flex-direction: column;
+        height: var(--card-h);
+        justify-content: space-between;
+        min-width: 0;
+        padding: 5px 6px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .match-card.played {
+        border-left-color: var(--played);
+      }
+
+      .match-card.final {
+        border-left-color: var(--accent);
+      }
+
+      .match-head,
+      .match-foot {
+        align-items: center;
+        display: flex;
+        gap: 5px;
+        justify-content: space-between;
+        min-width: 0;
+      }
+
+      .match-num {
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .match-date,
+      .match-note {
+        color: var(--muted);
+        font-size: 9px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .teams {
+        display: grid;
+        gap: 1px;
+        min-width: 0;
+      }
+
+      .team {
+        align-items: center;
+        display: grid;
+        gap: 3px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        min-width: 0;
+      }
+
+      .team-name {
+        font-size: 11px;
+        font-weight: 650;
+        line-height: 1.05;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .team.placeholder .team-name {
+        color: var(--muted);
+        font-style: italic;
+        font-weight: 600;
+      }
+
+      .team.winner .team-name,
+      .team.winner .score {
+        color: #0b6f59;
+        font-weight: 800;
+      }
+
+      .score {
+        color: var(--ink);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        min-width: 13px;
+        text-align: right;
+      }
+
+      .venue {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .load-error {
+        background: #fff;
+        border: 1px solid #e1a3a3;
+        border-radius: 8px;
+        color: #8f1d1d;
+        font-size: 13px;
+        margin: 12px auto 0;
+        max-width: 1220px;
+        padding: 10px 12px;
+      }
+
+      @media (max-width: 900px) {
+        :root {
+          --card-h: 52px;
+        }
+
+        .app {
+          padding: 8px;
+        }
+
+        .topbar {
+          align-items: start;
+          margin-bottom: 6px;
+        }
+
+        h1 {
+          font-size: 19px;
+        }
+
+        .subhead {
+          font-size: 11px;
+        }
+
+        .meta {
+          display: none;
+        }
+
+        .bracket-shell {
+          padding: 6px;
+        }
+
+        .round-labels,
+        .bracket {
+          gap: 5px;
+          grid-template-columns:
+            repeat(4, minmax(58px, 1fr))
+            minmax(68px, 0.9fr)
+            repeat(4, minmax(58px, 1fr));
+        }
+
+        .round-labels {
+          font-size: 8px;
+        }
+
+        .bracket {
+          grid-template-rows: repeat(8, minmax(51px, 1fr));
+          min-height: min(606px, calc(100svh - 82px));
+        }
+
+        .match-card {
+          padding: 4px 5px;
+        }
+
+        .team-name {
+          font-size: 10px;
+        }
+
+        .venue {
+          display: none;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .bracket-shell {
+          overflow-x: auto;
+        }
+
+        .round-labels,
+        .bracket {
+          min-width: 660px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <h1>2026 World Cup Bracket</h1>
+          <p class="subhead" id="subhead">Loading local data...</p>
+        </div>
+        <div class="meta" aria-live="polite">
+          <span id="matchCount">0 matches</span>
+          <span id="playedCount">0 played</span>
+        </div>
+      </header>
+
+      <section class="bracket-shell" aria-label="World Cup knockout bracket">
+        <div class="round-labels" aria-hidden="true">
+          <span>R32</span>
+          <span>R16</span>
+          <span>QF</span>
+          <span>SF</span>
+          <span>Final</span>
+          <span>SF</span>
+          <span>QF</span>
+          <span>R16</span>
+          <span>R32</span>
+        </div>
+        <div class="bracket" id="bracket">
+          <svg class="connectors" id="connectors" aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <section class="load-error" id="loadError" hidden></section>
+    </main>
+
+    <script>
+      (() => {
+        const DATA_URL = "worldcup.json/2026/worldcup.json";
+        const ROUND_ORDER = [
+          "Round of 32",
+          "Round of 16",
+          "Quarter-final",
+          "Semi-final",
+          "Final",
+        ];
+        const KNOCKOUT_ROUNDS = new Set([
+          ...ROUND_ORDER,
+          "Match for third place",
+        ]);
+        const MONTHS = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
+
+        const bracket = document.querySelector("#bracket");
+        const connectors = document.querySelector("#connectors");
+        const loadError = document.querySelector("#loadError");
+        const subhead = document.querySelector("#subhead");
+        const matchCount = document.querySelector("#matchCount");
+        const playedCount = document.querySelector("#playedCount");
+
+        let state = null;
+        let resizeTimer = 0;
+
+        fetch(DATA_URL)
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`${response.status} ${response.statusText}`);
+            }
+            return response.json();
+          })
+          .then(render)
+          .catch((error) => {
+            loadError.hidden = false;
+            loadError.textContent =
+              `Could not load ${DATA_URL}. Serve this folder over HTTP, such as ` +
+              `python3 -m http.server 8000. ${error.message}`;
+            subhead.textContent = "Local data failed to load.";
+          });
+
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(drawConnectors, 80);
+        });
+
+        function render(data) {
+          const matches = data.matches.filter((match) =>
+            KNOCKOUT_ROUNDS.has(match.round)
+          );
+          const matchByNum = new Map(matches.map((match) => [match.num, match]));
+          const final = matches.find((match) => match.round === "Final");
+          const thirdPlace = matches.find(
+            (match) => match.round === "Match for third place"
+          );
+
+          if (!final || !final.num) {
+            throw new Error("No numbered final found in knockout data.");
+          }
+
+          state = {
+            data,
+            matches,
+            matchByNum,
+            edges: [],
+          };
+
+          subhead.textContent = `${data.name || "World Cup"} · ${DATA_URL}`;
+          matchCount.textContent = `${matches.length} knockout matches`;
+          playedCount.textContent = `${matches.filter(hasScore).length} played`;
+
+          bracket.querySelectorAll(".match-card").forEach((card) => card.remove());
+          connectors.replaceChildren();
+
+          const finalRefs = getChildRefs(final);
+          const leftRoot = matchByNum.get(finalRefs[0]?.num);
+          const rightRoot = matchByNum.get(finalRefs[1]?.num);
+
+          if (!leftRoot || !rightRoot) {
+            throw new Error("The final does not point to two semi-finals.");
+          }
+
+          const leftTree = buildNode(leftRoot, matchByNum);
+          const rightTree = buildNode(rightRoot, matchByNum);
+          const leftPositions = positionSide(leftTree, "left");
+          const rightPositions = positionSide(rightTree, "right");
+          const maxRows = Math.max(leftTree.leafCount, rightTree.leafCount, 8);
+
+          bracket.style.gridTemplateRows = `repeat(${maxRows}, minmax(58px, 1fr))`;
+
+          for (const item of [...leftPositions, ...rightPositions]) {
+            bracket.appendChild(createCard(item.match, item));
+          }
+
+          const finalCard = createCard(final, {
+            col: 5,
+            rowStart: Math.max(1, Math.floor(maxRows / 2)),
+            rowEnd: Math.max(3, Math.floor(maxRows / 2) + 2),
+            side: "center",
+          });
+          finalCard.classList.add("final");
+          bracket.appendChild(finalCard);
+
+          if (thirdPlace) {
+            bracket.appendChild(
+              createCard(thirdPlace, {
+                col: 5,
+                rowStart: Math.min(maxRows - 1, Math.floor(maxRows / 2) + 2),
+                rowEnd: Math.min(maxRows + 1, Math.floor(maxRows / 2) + 4),
+                side: "center",
+              })
+            );
+          }
+
+          collectEdges(leftTree, "left");
+          collectEdges(rightTree, "right");
+          state.edges.push({ from: leftRoot.num, to: final.num, side: "left" });
+          state.edges.push({ from: rightRoot.num, to: final.num, side: "right" });
+
+          requestAnimationFrame(drawConnectors);
+        }
+
+        function buildNode(match, matchByNum, seen = new Set()) {
+          if (seen.has(match.num)) {
+            return { match, children: [], leafCount: 1 };
+          }
+
+          const nextSeen = new Set(seen);
+          nextSeen.add(match.num);
+
+          const children = getChildRefs(match)
+            .map((ref) => matchByNum.get(ref?.num))
+            .filter(Boolean)
+            .map((child) => buildNode(child, matchByNum, nextSeen));
+
+          return {
+            match,
+            children,
+            leafCount: children.length
+              ? children.reduce((total, child) => total + child.leafCount, 0)
+              : 1,
+          };
+        }
+
+        function positionSide(root, side) {
+          const positions = [];
+          let nextRow = 1;
+
+          function walk(node) {
+            if (!node.children.length) {
+              node.rowStart = nextRow;
+              node.rowEnd = nextRow + 1;
+              nextRow += 1;
+            } else {
+              for (const child of node.children) {
+                walk(child);
+              }
+              node.rowStart = node.children[0].rowStart;
+              node.rowEnd = node.children[node.children.length - 1].rowEnd;
+            }
+
+            positions.push({
+              match: node.match,
+              rowStart: node.rowStart,
+              rowEnd: node.rowEnd,
+              col: columnFor(node.match.round, side),
+              side,
+            });
+          }
+
+          walk(root);
+          return positions;
+        }
+
+        function columnFor(round, side) {
+          const left = {
+            "Round of 32": 1,
+            "Round of 16": 2,
+            "Quarter-final": 3,
+            "Semi-final": 4,
+          };
+          const right = {
+            "Semi-final": 6,
+            "Quarter-final": 7,
+            "Round of 16": 8,
+            "Round of 32": 9,
+          };
+
+          return side === "left" ? left[round] : right[round];
+        }
+
+        function collectEdges(node, side) {
+          for (const child of node.children) {
+            state.edges.push({ from: child.match.num, to: node.match.num, side });
+            collectEdges(child, side);
+          }
+        }
+
+        function getChildRefs(match) {
+          return [slotRef(match, "team1"), slotRef(match, "team2")].filter(Boolean);
+        }
+
+        function slotRef(match, key) {
+          const value = match[key];
+          const explicit = parseRef(value);
+
+          if (explicit) {
+            return explicit;
+          }
+
+          return inferRefFromTeam(match, value);
+        }
+
+        function inferRefFromTeam(match, teamName) {
+          if (!teamName || !state) {
+            return null;
+          }
+
+          const roundIndex = ROUND_ORDER.indexOf(match.round);
+          if (roundIndex <= 0) {
+            return null;
+          }
+
+          for (let index = roundIndex - 1; index >= 0; index -= 1) {
+            const candidates = state.matches.filter(
+              (candidate) =>
+                candidate.round === ROUND_ORDER[index] &&
+                outcome(candidate).winner === teamName
+            );
+
+            if (candidates.length === 1) {
+              return { kind: "W", num: candidates[0].num };
+            }
+          }
+
+          return null;
+        }
+
+        function createCard(match, position) {
+          const card = document.createElement("article");
+          card.className = `match-card ${hasScore(match) ? "played" : "pending"}`;
+          card.id = `match-${match.num}`;
+          card.dataset.matchNum = match.num;
+          card.dataset.side = position.side;
+          card.style.gridColumn = position.col;
+          card.style.gridRow = `${position.rowStart} / ${position.rowEnd}`;
+          card.title = `${roundLabel(match.round)} ${match.num || ""}`.trim();
+
+          const head = document.createElement("div");
+          head.className = "match-head";
+          head.append(
+            span("match-num", match.num ? `#${match.num}` : roundLabel(match.round)),
+            span("match-date", shortDate(match.date))
+          );
+
+          const teams = document.createElement("div");
+          teams.className = "teams";
+          teams.append(teamRow(match, "team1", 0), teamRow(match, "team2", 1));
+
+          const foot = document.createElement("div");
+          foot.className = "match-foot";
+          foot.append(
+            span("match-note venue", match.ground || ""),
+            span("match-note", scoreNote(match))
+          );
+
+          card.append(head, teams, foot);
+          return card;
+        }
+
+        function teamRow(match, key, scoreIndex) {
+          const rawValue = match[key];
+          const team = resolveTeam(rawValue);
+          const row = document.createElement("div");
+          row.className = "team";
+          row.classList.toggle("placeholder", team.placeholder);
+          row.classList.toggle("winner", outcome(match).winner === team.name);
+          row.title = team.source ? `${team.name} (${team.source})` : team.name;
+
+          row.append(
+            span("team-name", team.name),
+            span("score", scoreFor(match, scoreIndex))
+          );
+
+          return row;
+        }
+
+        function resolveTeam(value) {
+          const ref = parseRef(value);
+
+          if (!ref || !state) {
+            return { name: value || "TBD", placeholder: !value };
+          }
+
+          const source = state.matchByNum.get(ref.num);
+          const result = source ? outcome(source) : null;
+          const resolved =
+            ref.kind === "W" ? result?.winner : ref.kind === "L" ? result?.loser : null;
+
+          if (resolved) {
+            return { name: resolved, placeholder: false, source: value };
+          }
+
+          return {
+            name: `${ref.kind === "W" ? "Winner" : "Loser"} ${ref.num}`,
+            placeholder: true,
+            source: value,
+          };
+        }
+
+        function parseRef(value) {
+          const match = /^([WL])(\d+)$/.exec(String(value || ""));
+          return match ? { kind: match[1], num: Number(match[2]) } : null;
+        }
+
+        function hasScore(match) {
+          return Boolean(match.score?.ft || match.score?.et || match.score?.p);
+        }
+
+        function outcome(match) {
+          const score = match.score || {};
+          const source = score.p || score.et || score.ft;
+
+          if (!source || source.length < 2 || source[0] === source[1]) {
+            return { winner: null, loser: null };
+          }
+
+          return source[0] > source[1]
+            ? { winner: match.team1, loser: match.team2 }
+            : { winner: match.team2, loser: match.team1 };
+        }
+
+        function scoreFor(match, index) {
+          const score = match.score || {};
+          const base = score.et || score.ft;
+
+          if (!base) {
+            return "";
+          }
+
+          if (score.p) {
+            return `${base[index]} (${score.p[index]})`;
+          }
+
+          return String(base[index]);
+        }
+
+        function scoreNote(match) {
+          const score = match.score || {};
+
+          if (score.p) {
+            return "pens";
+          }
+
+          if (score.et) {
+            return "a.e.t.";
+          }
+
+          return hasScore(match) ? "FT" : match.time || "";
+        }
+
+        function shortDate(value) {
+          if (!value) {
+            return "";
+          }
+
+          const parts = value.split("-").map(Number);
+          if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return value;
+          }
+
+          return `${MONTHS[parts[1] - 1]} ${parts[2]}`;
+        }
+
+        function roundLabel(round) {
+          return (
+            {
+              "Round of 32": "R32",
+              "Round of 16": "R16",
+              "Quarter-final": "QF",
+              "Semi-final": "SF",
+              "Match for third place": "3rd",
+            }[round] || round
+          );
+        }
+
+        function span(className, text) {
+          const element = document.createElement("span");
+          element.className = className;
+          element.textContent = text;
+          return element;
+        }
+
+        function drawConnectors() {
+          if (!state) {
+            return;
+          }
+
+          const bounds = bracket.getBoundingClientRect();
+          connectors.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+          connectors.replaceChildren();
+
+          for (const edge of state.edges) {
+            const from = document.querySelector(`#match-${edge.from}`);
+            const to = document.querySelector(`#match-${edge.to}`);
+
+            if (!from || !to) {
+              continue;
+            }
+
+            const fromBox = relativeBox(from, bounds);
+            const toBox = relativeBox(to, bounds);
+            const isLeft = edge.side === "left";
+            const x1 = isLeft ? fromBox.right : fromBox.left;
+            const x2 = isLeft ? toBox.left : toBox.right;
+            const y1 = fromBox.top + fromBox.height / 2;
+            const y2 = toBox.top + toBox.height / 2;
+            const midX = x1 + (x2 - x1) / 2;
+            const path = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "path"
+            );
+
+            path.setAttribute(
+              "d",
+              `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`
+            );
+            path.setAttribute("class", "connector");
+            connectors.appendChild(path);
+          }
+        }
+
+        function relativeBox(element, bounds) {
+          const rect = element.getBoundingClientRect();
+
+          return {
+            left: rect.left - bounds.left,
+            right: rect.right - bounds.left,
+            top: rect.top - bounds.top,
+            height: rect.height,
+          };
+        }
+      })();
+    </script>
+  </body>
+</html>
