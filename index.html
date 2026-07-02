@@ -20,6 +20,10 @@
         --winner: #65e4bd;
         --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
         --card-h: 58px;
+        --card-overlap: 0px;
+        --center-card-overlap: 0px;
+        --r16-offset: 0px;
+        --sf-offset: 0px;
       }
 
       * {
@@ -152,7 +156,37 @@
         min-width: 0;
         padding: 5px 6px;
         position: relative;
+        width: calc(100% + var(--card-overlap));
         z-index: 1;
+      }
+
+      .match-card[data-side="left"] {
+        justify-self: start;
+      }
+
+      .match-card[data-side="right"] {
+        justify-self: end;
+      }
+
+      .match-card[data-side="center"] {
+        justify-self: center;
+        width: calc(100% + var(--center-card-overlap));
+      }
+
+      .match-card[data-round="Round of 16"][data-side="left"] {
+        transform: translateX(var(--r16-offset));
+      }
+
+      .match-card[data-round="Round of 16"][data-side="right"] {
+        transform: translateX(calc(-1 * var(--r16-offset)));
+      }
+
+      .match-card[data-round="Semi-final"][data-side="left"] {
+        transform: translateX(calc(-1 * var(--sf-offset)));
+      }
+
+      .match-card[data-round="Semi-final"][data-side="right"] {
+        transform: translateX(var(--sf-offset));
       }
 
       .match-card.today {
@@ -272,7 +306,11 @@
 
       @media (max-width: 900px) {
         :root {
-          --card-h: 52px;
+          --card-h: 56px;
+          --card-overlap: 12px;
+          --center-card-overlap: 12px;
+          --r16-offset: 8px;
+          --sf-offset: 8px;
         }
 
         .app {
@@ -314,7 +352,7 @@
         }
 
         .bracket {
-          grid-template-rows: repeat(8, minmax(51px, 1fr));
+          grid-template-rows: repeat(8, minmax(55px, 1fr));
           min-height: min(606px, calc(100svh - 82px));
         }
 
@@ -332,13 +370,31 @@
       }
 
       @media (max-width: 680px) {
+        :root {
+          --card-overlap: 22px;
+          --center-card-overlap: 22px;
+          --r16-offset: 18px;
+          --sf-offset: 16px;
+        }
+
+        .bracket-shell {
+          overflow-x: clip;
+        }
+
+        .round-labels,
+        .bracket {
+          min-width: 0;
+        }
+      }
+
+      @media (max-width: 560px) {
         .bracket-shell {
           overflow-x: auto;
         }
 
         .round-labels,
         .bracket {
-          min-width: 660px;
+          min-width: 620px;
         }
       }
     </style>
@@ -378,8 +434,11 @@
 
     <script>
       (() => {
-        const DATA_URL = "worldcup.json/2026/worldcup.json";
-        const TEAMS_URL = "worldcup.json/2026/worldcup.teams.json";
+        const DATA_BASE_URL =
+          "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/";
+        const DATA_URL = `${DATA_BASE_URL}worldcup.json`;
+        const TEAMS_URL = `${DATA_BASE_URL}worldcup.teams.json`;
+        const PAGE_REFRESH_MS = 60 * 60 * 1000;
         const ROUND_ORDER = [
           "Round of 32",
           "Round of 16",
@@ -466,23 +525,30 @@
         let state = null;
         let resizeTimer = 0;
 
-        Promise.all([
-          fetchJson(DATA_URL),
-          fetchJson(TEAMS_URL).catch(() => []),
-        ])
-          .then(([data, teams]) => render(data, teams))
-          .catch((error) => {
-            loadError.hidden = false;
-            loadError.textContent =
-              `Could not load ${DATA_URL}. Serve this folder over HTTP, such as ` +
-              `python3 -m http.server 8000. ${error.message}`;
-            subhead.textContent = "Local data failed to load.";
-          });
+        loadData();
+        window.setTimeout(() => window.location.reload(), PAGE_REFRESH_MS);
 
         window.addEventListener("resize", () => {
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(drawConnectors, 80);
         });
+
+        async function loadData() {
+          try {
+            const [data, teams] = await Promise.all([
+              fetchJson(DATA_URL),
+              fetchJson(TEAMS_URL).catch(() => []),
+            ]);
+
+            render(data, teams);
+            loadError.hidden = true;
+          } catch (error) {
+            loadError.hidden = false;
+            loadError.textContent =
+              `Could not load ${DATA_URL}. The page will retry on the next hourly refresh. ${error.message}`;
+            subhead.textContent = "Remote data failed to load.";
+          }
+        }
 
         function fetchJson(url) {
           return fetch(url).then((response) => {
@@ -516,7 +582,9 @@
             edges: [],
           };
 
-          subhead.textContent = `${data.name || "World Cup"} · ${DATA_URL}`;
+          subhead.textContent = `${
+            data.name || "World Cup"
+          } · GitHub raw · updated ${formatLocalTime(new Date())}`;
           matchCount.textContent = `${matches.length} knockout matches`;
           playedCount.textContent = `${matches.filter(hasScore).length} played`;
 
@@ -692,6 +760,7 @@
           card.id = `match-${match.num}`;
           card.dataset.matchNum = match.num;
           card.dataset.side = position.side;
+          card.dataset.round = match.round;
           card.style.gridColumn = position.col;
           card.style.gridRow = `${position.rowStart} / ${position.rowEnd}`;
           card.title = `${roundLabel(match.round)} ${match.num || ""}`.trim();
@@ -915,11 +984,15 @@
             return match.time || "";
           }
 
+          return formatLocalTime(kickoff);
+        }
+
+        function formatLocalTime(date) {
           return new Intl.DateTimeFormat(undefined, {
             hour: "numeric",
             minute: "2-digit",
           })
-            .format(kickoff)
+            .format(date)
             .replace(/\s+/g, "")
             .toLowerCase();
         }
