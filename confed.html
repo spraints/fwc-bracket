@@ -157,10 +157,37 @@
         margin: 0 0 16px;
       }
 
-      #team-detail p {
-        color: var(--muted);
+      .matches-table {
+        border-collapse: collapse;
         font-size: 12px;
-        margin: 8px 0;
+        width: 100%;
+      }
+
+      .matches-table td {
+        padding: 6px 12px 6px 0;
+      }
+
+      .matches-table td:last-child {
+        padding-right: 0;
+      }
+
+      .match-date {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .match-round {
+        white-space: nowrap;
+      }
+
+      .match-ground {
+        color: var(--muted);
+      }
+
+      .match-score {
+        color: var(--ink);
+        text-align: center;
+        white-space: nowrap;
       }
 
       .close-detail {
@@ -301,16 +328,46 @@
 
         const team = teams[teamName];
         if (team.matches && team.matches.length > 0) {
+          const table = document.createElement("table");
+          table.className = "matches-table";
+
           for (const match of team.matches) {
-            const p = document.createElement("p");
+            const tr = document.createElement("tr");
             const team1 = teams[match.team1];
             const team2 = teams[match.team2];
-            p.textContent = `${match.round} · ${match.date} · ${team1.fifa_code}${formatScore(match)}${team2.fifa_code} · ${match.ground}`;
-            detail.appendChild(p);
+            const roundColorClass = getRoundColorClass(match.round);
+
+            const dateTd = document.createElement("td");
+            dateTd.className = "match-date";
+            dateTd.textContent = match.date;
+
+            const roundTd = document.createElement("td");
+            const roundSpan = document.createElement("span");
+            roundSpan.className = `team-status ${roundColorClass}`;
+            roundSpan.textContent = match.round;
+            roundTd.className = "match-round";
+            roundTd.appendChild(roundSpan);
+
+            const groundTd = document.createElement("td");
+            groundTd.className = "match-ground";
+            groundTd.textContent = match.ground;
+
+            const scoreTd = document.createElement("td");
+            scoreTd.className = "match-score";
+            scoreTd.textContent = `${team1.fifa_code}${formatScore(match)}${team2.fifa_code}`;
+
+            tr.appendChild(dateTd);
+            tr.appendChild(roundTd);
+            tr.appendChild(groundTd);
+            tr.appendChild(scoreTd);
+            table.appendChild(tr);
           }
+          detail.appendChild(table);
         } else {
           const p = document.createElement("p");
           p.textContent = "No matches found.";
+          p.style.color = "var(--muted)";
+          p.style.fontSize = "12px";
           detail.appendChild(p);
         }
 
