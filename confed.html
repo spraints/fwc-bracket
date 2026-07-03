@@ -294,7 +294,10 @@
 
           // Render UI
           const content = document.getElementById("content");
-          for (const [confed, confedTeams] of Object.entries(confeds)) {
+          const sortedConfeds = Object.entries(confeds).sort((a, b) => a[0].localeCompare(b[0]));
+
+          for (const [confed, confedTeams] of sortedConfeds) {
+            confedTeams.sort((a, b) => (b.matches?.length || 0) - (a.matches?.length || 0));
             const group = document.createElement("div");
             group.className = "confed-group";
 
