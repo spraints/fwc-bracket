@@ -108,6 +108,26 @@
         color: var(--muted);
       }
 
+      .team-status.color-r32 {
+        color: #8b9dc3;
+      }
+
+      .team-status.color-r16 {
+        color: #9fb3d5;
+      }
+
+      .team-status.color-qf {
+        color: #b9d7ea;
+      }
+
+      .team-status.color-sf {
+        color: #ffc107;
+      }
+
+      .team-status.color-final {
+        color: #ff6b6b;
+      }
+
       .modal-backdrop {
         align-items: center;
         backdrop-filter: blur(4px);
@@ -238,6 +258,27 @@
         }
       }
 
+      function getRoundColorClass(round) {
+        if (!round || round.match("^Matchday")) {
+          return "";
+        }
+        switch (round) {
+          case "Round of 32":
+            return "color-r32";
+          case "Round of 16":
+            return "color-r16";
+          case "Quarter-final":
+            return "color-qf";
+          case "Semi-final":
+            return "color-sf";
+          case "Final":
+          case "Match for third place":
+            return "color-final";
+          default:
+            return "";
+        }
+      }
+
       function showTeamDetail(teamName, teams) {
         const existing = document.querySelector(".modal-backdrop");
         if (existing) existing.remove();
@@ -351,7 +392,7 @@
               nameSpan.textContent = team.name;
 
               const statusSpan = document.createElement("span");
-              statusSpan.className = "team-status";
+              statusSpan.className = "team-status " + getRoundColorClass(lastRound);
               statusSpan.textContent = `— ${displayStatus}`;
 
               li.appendChild(nameSpan);
