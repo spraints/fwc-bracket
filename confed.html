@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Blah</title>
+  </head>
+  <body>
+    <script>
+      const PAGE_REFRESH_MS = 60 * 60 * 1000;
+      window.setTimeout(() => window.location.reload(), PAGE_REFRESH_MS);
+      // worldcup.json/2026/worldcup.groups.json
+      // worldcup.json/2026/worldcup.json
+      // worldcup.json/2026/worldcup.quali_playoffs.json
+      // worldcup.json/2026/worldcup.squads.json
+      // worldcup.json/2026/worldcup.stadiums.json
+      // worldcup.json/2026/worldcup.teams.json
+      const teamsReq = fetch("https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.teams.json");
+      const matchesReq = fetch("https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json");
+      teamsReq.then((teamsResp) => {
+        teamsResp.json().then((teamsJSON) => {
+          const confeds = {};
+          const teams = {};
+          for (const team of teamsJSON) {
+            teams[team.name] = team;
+            const confed = team.confed;
+            confeds[confed] ||= [];
+            confeds[confed].push(team);
+          }
+          matchesReq.then((matchesResp) => {
+            matchesResp.json().then((matchesJSON) => {
+              function addMatch(team, match) {
+                if (team) {
+                  team["rounds"] ||= [];
+                  team["rounds"].push(match.round);
+                  team["lastMatch"] = match
+                }
+              }
+              for (const match of matchesJSON.matches) {
+                addMatch(teams[match.team1], match);
+                addMatch(teams[match.team2], match);
+              }
+              const container = document.body;
+              for (const [cf, teams] of Object.entries(confeds)) {
+                container.innerHTML += `<h1>${cf}</h1><ul>`;
+                for (const team of teams) {
+                  //const lastRound = team.rounds[team.rounds.length - 1];
+                  const lastRound = team.lastMatch.round
+                  if (lastRound.match("^Matchday")) {
+                    container.innerHTML += `<li>${team.name}: group stage</li>`
+                  } else {
+                    if (team.lastMatch.score) {
+                      container.innerHTML += `<li>${team.name}: ${lastRound}`
+                    } else {
+                      container.innerHTML += `<li>${team.name}: ${lastRound} (tbd)`
+                    }
+                  }
+                }
+                container.innerHTML += `</ul>`;
+              }
+            })
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
